@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Plij</title>
+  <meta name="description" content="A romantic, cinematic sunflower bouquet floating in a dreamy antigravity world." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --sky: #a8d8f0;
+      --sky-deep: #5ba8d4;
+      --sky-glow: rgba(130, 200, 255, 0.35);
+      --gold: #c9a85c;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      cursor: none;
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ── BACKGROUND ───────────────────────────── */
+    body {
+      background:
+        radial-gradient(ellipse 80% 70% at 50% 40%,
+          rgba(130, 210, 255, 0.55) 0%,
+          rgba(185, 224, 255, 0.30) 45%,
+          #f0f8ff 75%,
+          #ffffff 100%);
+    }
+
+    /* animated sky shimmer */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 55% 50% at 30% 25%, rgba(100,195,255,0.22) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 35% at 75% 70%, rgba(140,210,255,0.18) 0%, transparent 65%);
+      animation: skyShimmer 9s ease-in-out infinite alternate;
+      pointer-events: none; z-index: 0;
+    }
+
+    @keyframes skyShimmer {
+      from { opacity: 0.7; transform: scale(1); }
+      to   { opacity: 1;   transform: scale(1.04); }
+    }
+
+    /* warm pool under bouquet */
+    body::after {
+      content: '';
+      position: fixed; bottom: 18%; left: 50%;
+      transform: translateX(-50%);
+      width: 50vmin; height: 14vmin;
+      background: radial-gradient(ellipse, rgba(90,180,255,0.22) 0%, transparent 70%);
+      border-radius: 50%; filter: blur(20px);
+      animation: poolPulse 6s ease-in-out infinite alternate;
+      pointer-events: none; z-index: 0;
+    }
+    @keyframes poolPulse {
+      from { opacity: 0.6; transform: translateX(-50%) scaleX(1); }
+      to   { opacity: 1;   transform: translateX(-50%) scaleX(1.12); }
+    }
+
+    /* vignette */
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(ellipse 85% 85% at 50% 50%,
+        transparent 50%, rgba(180,220,255,0.3) 100%);
+    }
+
+    /* pollen canvas */
+    #pollen-canvas {
+      position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0.75;
+    }
+
+    /* lens flare */
+    .flare {
+      position: fixed; top: 14%; right: 20%;
+      width: 3px; height: 3px; border-radius: 50%;
+      background: rgba(160, 220, 255, 0.95);
+      box-shadow:
+        0 0 6px 3px rgba(120,200,255,0.55),
+        0 0 20px 8px rgba(90,180,255,0.22),
+        0 0 60px 22px rgba(60,160,255,0.09);
+      pointer-events: none; z-index: 4;
+      animation: flareFlicker 9s ease-in-out infinite alternate;
+    }
+    @keyframes flareFlicker {
+      0%   { opacity: 0.75; transform: scale(1);    }
+      40%  { opacity: 1;    transform: scale(1.4);  }
+      100% { opacity: 0.5;  transform: scale(0.8);  }
+    }
+
+    /* motes */
+    .mote {
+      position: fixed; border-radius: 50%;
+      background: radial-gradient(circle, rgba(100,200,255,0.55) 0%, transparent 70%);
+      pointer-events: none; z-index: 1;
+      animation: floatMote linear infinite;
+    }
+    @keyframes floatMote {
+      0%   { transform: translateY(0) translateX(0) scale(1);    opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 0.5; }
+      100% { transform: translateY(-100vh) translateX(35px) scale(0.5); opacity: 0; }
+    }
+
+    /* custom cursor */
+    #cursor {
+      position: fixed; width: 10px; height: 10px;
+      background: rgba(90, 180, 255, 0.8);
+      border-radius: 50%; pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: multiply;
+    }
+    #cursor-ring {
+      position: fixed; width: 36px; height: 36px;
+      border: 1px solid rgba(90, 180, 255, 0.4);
+      border-radius: 50%; pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width 0.35s, height 0.35s;
+    }
+
+    /* ── BUTTON SCREEN ────────────────────────── */
+    #btn-screen {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.9s cubic-bezier(0.4,0,0.2,1),
+                  transform 0.9s cubic-bezier(0.4,0,0.2,1);
+    }
+    #btn-screen.hidden {
+      opacity: 0; transform: scale(1.06); pointer-events: none;
+    }
+
+    #open-btn {
+      cursor: none;
+      position: relative;
+      padding: 0;
+      border: none; background: none; outline: none;
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+      animation: btnReveal 1.6s cubic-bezier(0.16,1,0.3,1) 0.3s both;
+    }
+
+    @keyframes btnReveal {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* pill */
+    #open-btn .pill {
+      position: relative;
+      padding: 18px 52px;
+      border-radius: 100px;
+      background: rgba(255,255,255,0.65);
+      backdrop-filter: blur(18px) saturate(1.8);
+      -webkit-backdrop-filter: blur(18px) saturate(1.8);
+      border: 1.5px solid rgba(90, 190, 255, 0.45);
+      box-shadow:
+        0 8px 32px rgba(80,170,255,0.18),
+        0 2px 8px rgba(0,0,0,0.05),
+        inset 0 1px 0 rgba(255,255,255,0.8);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1),
+                  box-shadow 0.4s ease,
+                  background 0.3s ease;
+      overflow: hidden;
+    }
+
+    /* shimmer sweep */
+    #open-btn .pill::before {
+      content: '';
+      position: absolute; top: 0; left: -80%;
+      width: 60%; height: 100%;
+      background: linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%);
+      transform: skewX(-15deg);
+      transition: left 0.55s ease;
+    }
+    #open-btn:hover .pill::before { left: 130%; }
+
+    /* sky glow behind pill */
+    #open-btn .pill::after {
+      content: '';
+      position: absolute; inset: -1px;
+      border-radius: 100px;
+      background: linear-gradient(135deg, rgba(100,195,255,0.25), rgba(160,220,255,0.15));
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    #open-btn:hover .pill::after { opacity: 1; }
+
+    #open-btn:hover .pill {
+      transform: translateY(-3px) scale(1.04);
+      box-shadow:
+        0 18px 48px rgba(70,160,255,0.28),
+        0 4px 16px rgba(0,0,0,0.07),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+
+    #open-btn .btn-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.15rem, 3.2vmin, 1.7rem);
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      color: rgba(30, 80, 130, 0.85);
+      text-transform: lowercase;
+      position: relative; z-index: 1;
+      user-select: none;
+    }
+
+    /* pulsing ring around button */
+    .btn-pulse {
+      position: absolute;
+      inset: -14px;
+      border-radius: 100px;
+      border: 1px solid rgba(90,190,255,0.25);
+      animation: btnPulseAnim 2.4s ease-out infinite;
+      pointer-events: none;
+    }
+    .btn-pulse:nth-child(2) { animation-delay: 1.2s; }
+
+    @keyframes btnPulseAnim {
+      0%   { transform: scale(1);    opacity: 0.7; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    /* hint text */
+    #open-btn .hint {
+      font-size: clamp(0.6rem, 1.2vmin, 0.8rem);
+      font-family: 'Inter', sans-serif;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(70, 140, 200, 0.4);
+    }
+
+    /* ── BOUQUET SCENE ────────────────────────── */
+    #scene {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    #scene.visible {
+      opacity: 1; pointer-events: all;
+    }
+
+    .bouquet-wrap {
+      position: relative;
+      width: clamp(280px, 52vmin, 560px);
+      height: clamp(320px, 60vmin, 640px);
+      display: flex; align-items: center; justify-content: center;
+      will-change: transform;
+      transition: filter 0.6s ease;
+    }
+    .bouquet-wrap:hover { filter: brightness(1.04) saturate(1.06); }
+
+    /* ground shadow */
+    .shadow {
+      position: absolute; bottom: -6%; left: 50%;
+      transform: translateX(-50%);
+      width: 55%; height: 8%;
+      background: radial-gradient(ellipse, rgba(60,150,220,0.2) 0%, transparent 70%);
+      border-radius: 50%; filter: blur(10px);
+      animation: shadowPulse 5s ease-in-out infinite alternate;
+    }
+    @keyframes shadowPulse {
+      from { opacity: 0.6; transform: translateX(-50%) scaleX(1); }
+      to   { opacity: 1;   transform: translateX(-50%) scaleX(0.9); }
+    }
+
+    /* DOF ring */
+    .dof-ring {
+      position: absolute; inset: -8%; border-radius: 50%;
+      background: radial-gradient(ellipse,
+        rgba(100, 200, 255, 0.10) 0%,
+        rgba(150, 215, 255, 0.05) 50%,
+        transparent 70%);
+      pointer-events: none;
+      animation: dofPulse 7s ease-in-out infinite alternate;
+    }
+    @keyframes dofPulse {
+      from { opacity: 0.6; transform: scale(1); }
+      to   { opacity: 1;   transform: scale(1.07); }
+    }
+
+    /* bouquet image — starts hidden below */
+    .bouquet-img {
+      width: 100%; height: 100%;
+      object-fit: contain; object-position: center bottom;
+      filter:
+        drop-shadow(0 30px 50px rgba(60,150,255,0.20))
+        drop-shadow(0 8px 24px rgba(0,0,0,0.10))
+        drop-shadow(0 -4px 18px rgba(90,180,255,0.12));
+      transform-origin: center bottom;
+      user-select: none; -webkit-user-drag: none; pointer-events: none;
+      transform: translateY(80px) scale(0.85);
+      opacity: 0;
+      transition: none; /* JS controls the pop */
+    }
+
+    /* floating animation added by JS after pop */
+    .bouquet-img.floating {
+      animation: bouquetFloat 7s ease-in-out infinite;
+    }
+
+    /* ── PETAL CANVAS ──────────────────────── */
+    #petal-canvas {
+      position: fixed; inset: 0; z-index: 8;
+      pointer-events: none; opacity: 0;
+      transition: opacity 1.8s ease;
+    }
+    #petal-canvas.active { opacity: 1; }
+
+    @keyframes bouquetFloat {
+      0%   { transform: translateY(0px)   rotate(-1.2deg); }
+      20%  { transform: translateY(-14px) rotate(0.4deg);  }
+      45%  { transform: translateY(-22px) rotate(1.5deg);  }
+      70%  { transform: translateY(-10px) rotate(-0.3deg); }
+      85%  { transform: translateY(-18px) rotate(-1.8deg); }
+      100% { transform: translateY(0px)   rotate(-1.2deg); }
+    }
+
+    /* pop-in keyframe */
+    @keyframes bouquetPop {
+      0%   { opacity: 0; transform: translateY(80px) scale(0.82); }
+      55%  { opacity: 1; transform: translateY(-12px) scale(1.04) rotate(1deg); }
+      75%  { transform: translateY(4px) scale(0.98) rotate(-0.5deg); }
+      100% { opacity: 1; transform: translateY(0px) scale(1) rotate(0deg); }
+    }
+
+    /* ── MUSIC CHIP ─────────────────────────── */
+    #music-chip {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px 10px 14px;
+      background: rgba(255,255,255,0.62);
+      backdrop-filter: blur(20px) saturate(1.8);
+      -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      border: 1px solid rgba(90,190,255,0.3);
+      border-radius: 100px;
+      box-shadow: 0 4px 24px rgba(60,160,255,0.14), 0 1px 4px rgba(0,0,0,0.06);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease 1.4s, transform 1s cubic-bezier(0.34,1.2,0.64,1) 1.4s;
+      cursor: none;
+    }
+    #music-chip.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: all;
+    }
+
+    /* vinyl disc */
+    .chip-disc {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg,
+        #1a1a2e 0%, #c8920a 15%, #1a1a2e 30%,
+        #c8920a 45%, #1a1a2e 60%, #c8920a 75%, #1a1a2e 100%);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      animation: discSpin 4s linear infinite;
+      box-shadow: 0 0 0 2px rgba(200,146,10,0.3);
+    }
+    .chip-disc.paused { animation-play-state: paused; }
+    @keyframes discSpin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    .disc-center {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(200,146,10,0.4);
+    }
+
+    /* text info */
+    .chip-info {
+      display: flex; flex-direction: column; gap: 1px;
+      min-width: 0;
+    }
+    .chip-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: rgba(30,60,110,0.88);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
+    .chip-artist {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(60,120,180,0.55);
+    }
+
+    /* wave bars */
+    .chip-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 16px;
+    }
+    .chip-bars span {
+      display: block;
+      width: 3px;
+      border-radius: 2px;
+      background: rgba(90,180,255,0.75);
+      animation: barBounce 0.9s ease-in-out infinite alternate;
+    }
+    .chip-bars span:nth-child(1) { height: 6px;  animation-delay: 0s;    }
+    .chip-bars span:nth-child(2) { height: 14px; animation-delay: 0.18s; }
+    .chip-bars span:nth-child(3) { height: 9px;  animation-delay: 0.36s; }
+    .chip-bars span:nth-child(4) { height: 12px; animation-delay: 0.52s; }
+    .chip-bars.paused span { animation-play-state: paused; }
+    @keyframes barBounce {
+      from { transform: scaleY(0.3); opacity: 0.5; }
+      to   { transform: scaleY(1);   opacity: 1; }
+    }
+
+    /* play/pause btn */
+    #chip-toggle {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(90,180,255,0.15);
+      border: 1px solid rgba(90,180,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      cursor: none;
+      flex-shrink: 0;
+      transition: background 0.25s, transform 0.2s;
+    }
+    #chip-toggle:hover {
+      background: rgba(90,180,255,0.28);
+      transform: scale(1.1);
+    }
+    #chip-toggle svg {
+      width: 12px; height: 12px;
+      fill: rgba(30,80,160,0.8);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BG layers -->
+  <canvas id="petal-canvas"></canvas>
+  <div class="vignette"></div>
+  <div class="flare"></div>
+  <canvas id="pollen-canvas"></canvas>
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- Hidden YouTube audio player -->
+  <div id="yt-player-wrap" style="position:fixed;bottom:-9999px;left:-9999px;width:1px;height:1px;overflow:hidden;pointer-events:none;">
+    <div id="yt-player"></div>
+  </div>
+
+  <!-- Music chip -->
+  <div id="music-chip" role="region" aria-label="Now playing">
+    <div class="chip-disc" id="chip-disc">
+      <div class="disc-center"></div>
+    </div>
+    <div class="chip-info">
+      <span class="chip-title">Tu Mile Dil Khile</span>
+      <span class="chip-artist">Kumar Sanu &middot; Criminal</span>
+    </div>
+    <div class="chip-bars" id="chip-bars">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <button id="chip-toggle" aria-label="Play / Pause">
+      <!-- pause icon (default, since music plays) -->
+      <svg id="icon-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16"/><rect x="15" y="4" width="4" height="16"/></svg>
+      <!-- play icon (hidden) -->
+      <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><polygon points="5,3 19,12 5,21"/></svg>
+    </button>
+  </div>
+
+  <!-- ── BUTTON SCREEN ── -->
+  <div id="btn-screen">
+    <button id="open-btn" aria-label="Open Plij">
+      <div class="pill">
+        <div class="btn-pulse"></div>
+        <div class="btn-pulse"></div>
+        <span class="btn-text">open plij</span>
+      </div>
+      <span class="hint">touch to reveal</span>
+    </button>
+  </div>
+
+  <!-- ── BOUQUET SCENE ── -->
+  <div id="scene">
+    <div class="bouquet-wrap" id="bouquet-wrap">
+      <div class="dof-ring"></div>
+      <img
+        class="bouquet-img"
+        id="bouquet-img"
+        src="sunflower_bouquet.png"
+        alt="A romantic bouquet of sunflowers floating in mid-air"
+      />
+      <div class="shadow"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ── MOTES ── */
+    (function() {
+      for (let i = 0; i < 14; i++) {
+        const m = document.createElement('div');
+        m.className = 'mote';
+        const size = Math.random() * 4 + 2;
+        m.style.cssText = `
+          width:${size}px;height:${size}px;
+          left:${Math.random()*100}vw;bottom:-10px;
+          animation-duration:${Math.random()*18+12}s;
+          animation-delay:${Math.random()*-20}s;
+        `;
+        document.body.appendChild(m);
+      }
+    })();
+
+    /* ── POLLEN ── */
+    (function() {
+      const canvas = document.getElementById('pollen-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, particles = [];
+      function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+      window.addEventListener('resize', resize); resize();
+
+      function Particle() { this.reset(true); }
+      Particle.prototype.reset = function(init) {
+        this.x = Math.random() * W;
+        this.y = init ? Math.random() * H : H + 10;
+        this.r = Math.random() * 2 + 0.5;
+        this.vx = (Math.random() - 0.5) * 0.28;
+        this.vy = -(Math.random() * 0.45 + 0.15);
+        this.life = 0; this.maxLife = Math.random() * 220 + 100;
+        this.hue = Math.random() * 40 + 190; /* sky blue range */
+      };
+      Particle.prototype.update = function() {
+        this.x += this.vx + Math.sin(this.life * 0.025) * 0.28;
+        this.y += this.vy; this.life++;
+        if (this.life > this.maxLife || this.y < -10) this.reset(false);
+      };
+      Particle.prototype.draw = function() {
+        const t = this.life / this.maxLife;
+        const a = t < 0.15 ? t/0.15*0.5 : t > 0.8 ? (1-t)/0.2*0.5 : 0.5;
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+        ctx.fillStyle = `hsla(${this.hue},80%,72%,${a})`; ctx.fill();
+      };
+      for (let i = 0; i < 55; i++) particles.push(new Particle());
+      (function tick() { ctx.clearRect(0,0,W,H); particles.forEach(p=>{p.update();p.draw();}); requestAnimationFrame(tick); })();
+    })();
+
+    /* ── CURSOR ── */
+    (function() {
+      const cur = document.getElementById('cursor');
+      const ring = document.getElementById('cursor-ring');
+      let mx=0, my=0, rx=0, ry=0;
+      document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; cur.style.left=mx+'px'; cur.style.top=my+'px'; });
+      (function lerpRing() { rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(lerpRing); })();
+    })();
+
+    /* ── YOUTUBE MUSIC PLAYER ── */
+    var musicPlayer = (function() {
+      var player, ready = false, pendingPlay = false;
+
+      // Load IFrame API
+      var tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+
+      window.onYouTubeIframeAPIReady = function() {
+        player = new YT.Player('yt-player', {
+          height: '1', width: '1',
+          videoId: 'jC1dHOCmGxo',
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            rel: 0,
+            iv_load_policy: 3,
+            loop: 1,
+            playlist: 'jC1dHOCmGxo',
+            start: 10
+          },
+          events: {
+            onReady: function(e) {
+              ready = true;
+              e.target.setVolume(80);
+              if (pendingPlay) { e.target.playVideo(); pendingPlay = false; }
+            }
+          }
+        });
+      };
+
+      // Chip toggle
+      var playing = false;
+      document.getElementById('chip-toggle').addEventListener('click', function() {
+        if (!ready || !player) return;
+        playing = !playing;
+        if (playing) {
+          player.playVideo();
+          document.getElementById('icon-pause').style.display = '';
+          document.getElementById('icon-play').style.display = 'none';
+          document.getElementById('chip-disc').classList.remove('paused');
+          document.getElementById('chip-bars').classList.remove('paused');
+        } else {
+          player.pauseVideo();
+          document.getElementById('icon-pause').style.display = 'none';
+          document.getElementById('icon-play').style.display = '';
+          document.getElementById('chip-disc').classList.add('paused');
+          document.getElementById('chip-bars').classList.add('paused');
+        }
+      });
+
+      return {
+        play: function() {
+          playing = true;
+          if (ready && player) { player.playVideo(); }
+          else { pendingPlay = true; }
+        }
+      };
+    })();
+
+    /* ── PETAL SYSTEM ── */
+    var petalSystem = (function() {
+      var canvas = document.getElementById('petal-canvas');
+      var ctx = canvas.getContext('2d');
+      var W, H, petals = [], running = false;
+
+      function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+      window.addEventListener('resize', resize); resize();
+
+      // Petal shape: sunflower petal = tapered ellipse, drawn with bezier
+      function drawPetal(ctx, len, wid, color, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        // tip at top (0,-len), base at (0,0), width at midpoint
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo( wid, -len*0.3,  wid*0.8, -len*0.75, 0, -len);
+        ctx.bezierCurveTo(-wid*0.8, -len*0.75, -wid, -len*0.3, 0, 0);
+        ctx.closePath();
+        // gradient fill: bright tip → deeper base
+        var grad = ctx.createLinearGradient(0, 0, 0, -len);
+        grad.addColorStop(0,   color.base);
+        grad.addColorStop(0.5, color.mid);
+        grad.addColorStop(1,   color.tip);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        // subtle vein
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -len * 0.82);
+        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Mini sunflower disc drawn in background distance
+      function drawMiniFlower(ctx, x, y, r, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.55;
+        var petalCount = 13;
+        var pLen = r * 1.6, pWid = r * 0.55;
+        var colors = [
+          { base:'#e8b820', mid:'#f5cc30', tip:'#fce060' },
+          { base:'#d4a018', mid:'#eabb28', tip:'#f8d040' }
+        ];
+        for (var i = 0; i < petalCount; i++) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((Math.PI * 2 / petalCount) * i);
+          drawPetal(ctx, pLen, pWid, colors[i%2], 1);
+          ctx.restore();
+        }
+        // disc
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI*2);
+        var dg = ctx.createRadialGradient(x, y, 0, x, y, r);
+        dg.addColorStop(0,   'rgba(60,30,10,0.92)');
+        dg.addColorStop(0.7, 'rgba(80,45,15,0.85)');
+        dg.addColorStop(1,   'rgba(100,60,20,0.7)');
+        ctx.fillStyle = dg;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      var PETAL_COLORS = [
+        { base:'#c8920a', mid:'#e8b420', tip:'#fcd840' },
+        { base:'#d4a010', mid:'#f0c428', tip:'#ffe050' },
+        { base:'#b88010', mid:'#d4a820', tip:'#f0c838' },
+        { base:'#e09a15', mid:'#f5c030', tip:'#ffe860' },
+        { base:'#c8901a', mid:'#e2aa28', tip:'#fad844' },
+        { base:'#a87010', mid:'#c89020', tip:'#e8b030' }
+      ];
+
+      // Background flowers (static-ish, very faint)
+      var bgFlowers = [];
+      function initBgFlowers() {
+        bgFlowers = [];
+        var count = Math.floor(W / 180);
+        for (var i = 0; i < count + 3; i++) {
+          bgFlowers.push({
+            x: Math.random() * W,
+            y: H * 0.55 + Math.random() * H * 0.5,
+            r: Math.random() * 12 + 7,
+            alpha: Math.random() * 0.28 + 0.08,
+            sway: Math.random() * Math.PI * 2,
+            swaySpeed: Math.random() * 0.008 + 0.004,
+            swayAmp: Math.random() * 6 + 2
+          });
+        }
+      }
+      initBgFlowers();
+      window.addEventListener('resize', initBgFlowers);
+
+      function Petal() { this.reset(true); }
+      Petal.prototype.reset = function(init) {
+        this.x    = Math.random() * W;
+        this.y    = init ? Math.random() * H : -30;
+        this.len  = Math.random() * 22 + 10;   // 10–32px
+        this.wid  = this.len * (Math.random() * 0.28 + 0.28);
+        this.rot  = Math.random() * Math.PI * 2;
+        this.rotV = (Math.random() - 0.5) * 0.025;
+        this.vx   = (Math.random() - 0.5) * 0.9;
+        this.vy   = Math.random() * 0.6 + 0.25;
+        this.sway = Math.random() * Math.PI * 2;
+        this.swayAmp  = Math.random() * 1.4 + 0.4;
+        this.swayFreq = Math.random() * 0.018 + 0.008;
+        this.life = 0;
+        this.maxLife = Math.random() * 340 + 180;
+        this.color = PETAL_COLORS[Math.floor(Math.random() * PETAL_COLORS.length)];
+        this.depth = Math.random(); // 0=far, 1=close
+        this.scale = 0.45 + this.depth * 0.85;
+        this.blur  = (1 - this.depth) * 1.8; // far petals slightly blurred
+      };
+      Petal.prototype.update = function() {
+        this.sway += this.swayFreq;
+        this.x   += this.vx + Math.sin(this.sway) * this.swayAmp;
+        this.y   += this.vy;
+        this.rot += this.rotV;
+        this.life++;
+        if (this.life > this.maxLife || this.y > H + 40) this.reset(false);
+      };
+      Petal.prototype.draw = function() {
+        var t = this.life / this.maxLife;
+        var alpha = t < 0.12 ? t/0.12*0.82 : t > 0.82 ? (1-t)/0.18*0.82 : 0.82;
+        alpha *= (0.45 + this.depth * 0.55);
+        ctx.save();
+        if (this.blur > 0.3) { ctx.filter = `blur(${this.blur.toFixed(1)}px)`; }
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rot);
+        ctx.scale(this.scale, this.scale);
+        drawPetal(ctx, this.len, this.wid, this.color, alpha);
+        ctx.restore();
+        if (this.blur > 0.3) ctx.filter = 'none';
+      };
+
+      var PETAL_COUNT = 80;
+      for (var i = 0; i < PETAL_COUNT; i++) petals.push(new Petal());
+
+      function tick() {
+        if (!running) return;
+        ctx.clearRect(0, 0, W, H);
+
+        // draw background mini sunflowers
+        bgFlowers.forEach(function(f) {
+          f.sway += f.swaySpeed;
+          var sx = f.x + Math.sin(f.sway) * f.swayAmp;
+          drawMiniFlower(ctx, sx, f.y, f.r, f.alpha);
+        });
+
+        // sort by depth so far petals draw first
+        petals.sort(function(a,b){ return a.depth - b.depth; });
+        petals.forEach(function(p) { p.update(); p.draw(); });
+
+        requestAnimationFrame(tick);
+      }
+
+      return {
+        start: function() {
+          running = true;
+          canvas.classList.add('active');
+          tick();
+        }
+      };
+    })();
+
+    /* ── BUTTON → REVEAL ── */
+    (function() {
+      const btnScreen = document.getElementById('btn-screen');
+      const scene     = document.getElementById('scene');
+      const img       = document.getElementById('bouquet-img');
+      const wrap      = document.getElementById('bouquet-wrap');
+
+      document.getElementById('open-btn').addEventListener('click', function() {
+        /* hide button screen */
+        btnScreen.classList.add('hidden');
+
+        /* show scene + petals + music */
+        setTimeout(() => {
+          scene.classList.add('visible');
+          petalSystem.start();
+          musicPlayer.play();
+          document.getElementById('music-chip').classList.add('visible');
+
+          /* pop-in animation */
+          img.style.transition = 'none';
+          img.style.animation  = 'bouquetPop 1.1s cubic-bezier(0.34,1.56,0.64,1) both';
+          img.style.opacity    = '1';
+
+          /* after pop, switch to infinite float */
+          img.addEventListener('animationend', function onEnd() {
+            img.removeEventListener('animationend', onEnd);
+            img.style.animation = '';
+            img.style.transform = '';
+            img.classList.add('floating');
+          });
+        }, 200);
+      });
+
+      /* parallax */
+      let tx=0, ty=0, cx=0, cy=0;
+      const MAX = 22;
+      document.addEventListener('mousemove', e => {
+        tx = ((e.clientX - innerWidth/2)  / (innerWidth/2))  * MAX;
+        ty = ((e.clientY - innerHeight/2) / (innerHeight/2)) * MAX * 0.6;
+      });
+      document.addEventListener('touchmove', e => {
+        const t = e.touches[0];
+        tx = ((t.clientX - innerWidth/2)  / (innerWidth/2))  * MAX;
+        ty = ((t.clientY - innerHeight/2) / (innerHeight/2)) * MAX * 0.6;
+      }, { passive: true });
+      (function lerp() { cx+=(tx-cx)*0.06; cy+=(ty-cy)*0.06; wrap.style.transform=`translate(${cx}px,${cy}px)`; requestAnimationFrame(lerp); })();
+    })();
+  </script>
+
+</body>
+</html>

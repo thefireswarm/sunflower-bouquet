@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEROG — Anti-Gravity FPS</title>
+  <meta name="description" content="ZEROG: A zero-gravity first-person shooter set in deep space. Fly in all directions, battle enemy drones, and master anti-gravity combat." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- MENU SCREEN -->
+  <div id="menu">
+    <div class="menu-bg"></div>
+    <div class="menu-content">
+      <div class="logo-wrap">
+        <h1 class="logo">ZERO<span>G</span></h1>
+        <p class="logo-sub">ANTI-GRAVITY FPS</p>
+      </div>
+      <div class="menu-stats">
+        <div class="stat-box"><span class="stat-label">MISSION</span><span class="stat-val">ELIMINATE ALL DRONES</span></div>
+        <div class="stat-box"><span class="stat-label">ENVIRONMENT</span><span class="stat-val">SPACE STATION ALPHA</span></div>
+        <div class="stat-box"><span class="stat-label">GRAVITY</span><span class="stat-val">0.0g</span></div>
+      </div>
+      <button id="startBtn" class="start-btn">▶ LAUNCH MISSION</button>
+      <div class="controls-hint">
+        <div class="ctrl-row"><kbd>W A S D</kbd> Move &nbsp;|&nbsp; <kbd>E / Q</kbd> Fly Up/Down &nbsp;|&nbsp; <kbd>SHIFT</kbd> Boost &nbsp;|&nbsp; <kbd>SPACE</kbd> Stabilize</div>
+        <div class="ctrl-row"><kbd>MOUSE</kbd> Aim &nbsp;|&nbsp; <kbd>LMB</kbd> Fire &nbsp;|&nbsp; <kbd>R</kbd> Reload &nbsp;|&nbsp; <kbd>ESC</kbd> Pause</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME CANVAS -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-mission">
+        <span class="mission-label">MISSION</span>
+        <span id="missionText">ELIMINATE ALL DRONES</span>
+      </div>
+      <div class="hud-enemies">
+        <span class="enemies-label">DRONES</span>
+        <span id="enemyCount">0</span>
+      </div>
+      <div class="hud-score">
+        <span class="score-label">SCORE</span>
+        <span id="scoreDisplay">000000</span>
+      </div>
+    </div>
+
+    <!-- Crosshair -->
+    <div id="crosshair">
+      <div class="ch-h"></div>
+      <div class="ch-v"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <!-- Hit Marker -->
+    <div id="hitMarker" class="hidden">✕</div>
+
+    <!-- Bottom-Left: Health & Oxygen -->
+    <div class="hud-bottom-left">
+      <div class="stat-row">
+        <div class="stat-icon">❤</div>
+        <div class="bar-wrap">
+          <div id="healthBar" class="bar health-bar" style="width:100%"></div>
+        </div>
+        <span id="healthVal">100</span>
+      </div>
+      <div class="stat-row">
+        <div class="stat-icon oxy">O₂</div>
+        <div class="bar-wrap">
+          <div id="oxygenBar" class="bar oxy-bar" style="width:100%"></div>
+        </div>
+        <span id="oxygenVal">100</span>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Weapon & Ammo -->
+    <div class="hud-bottom-right">
+      <div class="weapon-name" id="weaponName">PLASMA RIFLE</div>
+      <div class="ammo-display">
+        <span id="currentAmmo" class="ammo-current">30</span>
+        <span class="ammo-sep">/</span>
+        <span id="maxAmmo" class="ammo-max">30</span>
+      </div>
+      <div class="heat-row">
+        <span class="heat-label">HEAT</span>
+        <div class="bar-wrap heat-bar-wrap">
+          <div id="heatBar" class="bar heat-bar" style="width:0%"></div>
+        </div>
+      </div>
+      <div id="reloadMsg" class="reload-msg hidden">● RELOADING...</div>
+      <div id="overheatMsg" class="overheat-msg hidden">⚠ OVERHEAT</div>
+    </div>
+
+    <!-- Bottom-Center: Velocity & Boost -->
+    <div class="hud-bottom-center">
+      <div class="velocity-ring">
+        <canvas id="radarCanvas" width="160" height="160"></canvas>
+        <div class="vel-label">RADAR</div>
+      </div>
+      <div class="boost-row">
+        <span class="boost-label">BOOST</span>
+        <div class="bar-wrap">
+          <div id="boostBar" class="bar boost-bar" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="vel-display">VEL: <span id="velDisplay">0.0</span> m/s</div>
+    </div>
+
+    <!-- Gravity Zone Indicator -->
+    <div id="gravZone" class="grav-zone hidden">⚠ GRAVITY ZONE</div>
+
+    <!-- Kill Feed -->
+    <div id="killFeed"></div>
+  </div>
+
+  <!-- DEATH / WIN SCREEN -->
+  <div id="endScreen" class="hidden">
+    <div class="end-content">
+      <h2 id="endTitle">MISSION FAILED</h2>
+      <p id="endSubtitle">You were eliminated in the void.</p>
+      <div id="endStats"></div>
+      <button id="restartBtn" class="start-btn">↺ RESTART MISSION</button>
+    </div>
+  </div>
+
+  <!-- PAUSE SCREEN -->
+  <div id="pauseScreen" class="hidden">
+    <div class="pause-content">
+      <h2>PAUSED</h2>
+      <p>Press <kbd>ESC</kbd> to resume</p>
+      <button id="resumeBtn" class="start-btn small">RESUME</button>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrickLive – Real-Time Cricket Dashboard</title>
+  <meta name="description" content="CrickLive: Real-time cricket scores, player stats, team records, and match analytics. The ultimate cricket dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">🏏</div>
+      <span class="brand-name">Crick<span class="brand-accent">Live</span></span>
+      <div class="live-badge">LIVE</div>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="#live" class="nav-link active" id="navLive">Live</a>
+      <a href="#stats" class="nav-link" id="navStats">Stats</a>
+      <a href="#players" class="nav-link" id="navPlayers">Players</a>
+      <a href="#history" class="nav-link" id="navHistory">History</a>
+      <a href="#points" class="nav-link" id="navPoints">Points Table</a>
+      <a href="#fixtures" class="nav-link" id="navFixtures">Fixtures</a>
+    </div>
+    <div class="nav-actions">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search players, teams..." />
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" id="pillAll" onclick="setFormat('all')">All</button>
+        <button class="pill" id="pillT20" onclick="setFormat('t20')">T20</button>
+        <button class="pill" id="pillODI" onclick="setFormat('odi')">ODI</button>
+        <button class="pill" id="pillTest" onclick="setFormat('test')">Test</button>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+      <button class="menu-toggle" id="menuToggle" onclick="toggleMenu()">☰</button>
+    </div>
+  </nav>
+
+  <!-- ===== HERO TICKER ===== -->
+  <div class="ticker-wrap">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
+  <main class="main-content">
+
+    <!-- ===== LIVE MATCHES ===== -->
+    <section class="section" id="live">
+      <div class="section-header">
+        <h2 class="section-title"><span class="dot-live"></span> Live Matches</h2>
+        <span class="refresh-tag" id="refreshTag">Refreshing in <b id="countdown">5</b>s</span>
+      </div>
+      <div class="cards-grid" id="liveMatchesGrid"></div>
+    </section>
+
+    <!-- ===== COMMENTARY + WIN PROBABILITY ===== -->
+    <section class="section two-col" id="commentary-section">
+      <div class="commentary-box glass-card">
+        <h3 class="card-title">📢 Ball-by-Ball Commentary</h3>
+        <div class="commentary-feed" id="commentaryFeed"></div>
+      </div>
+      <div class="win-prob-box glass-card">
+        <h3 class="card-title">📈 Win Probability</h3>
+        <div class="rr-row">
+          <div class="rr-stat">
+            <span class="rr-label">CRR</span>
+            <span class="rr-value" id="crrValue">8.40</span>
+          </div>
+          <div class="rr-stat">
+            <span class="rr-label">RRR</span>
+            <span class="rr-value" id="rrrValue">10.20</span>
+          </div>
+        </div>
+        <div class="prob-wrap">
+          <div class="prob-label-row">
+            <span id="teamALabel">India</span>
+            <span id="teamBLabel">Australia</span>
+          </div>
+          <div class="prob-bar-outer">
+            <div class="prob-bar-inner" id="probBarInner" style="width:62%"></div>
+          </div>
+          <div class="prob-pct-row">
+            <span id="teamAPct">62%</span>
+            <span id="teamBPct">38%</span>
+          </div>
+        </div>
+        <div class="worm-wrap">
+          <h4 class="worm-title">Run Rate Worm</h4>
+          <canvas id="wormChart" width="320" height="140"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PLAYER STATS ===== -->
+    <section class="section" id="stats">
+      <div class="section-header">
+        <h2 class="section-title">🏅 Player Stats</h2>
+      </div>
+      <div class="player-tabs">
+        <button class="ptab active" onclick="switchPlayerTab('batting')" id="tabBatting">Batting</button>
+        <button class="ptab" onclick="switchPlayerTab('bowling')" id="tabBowling">Bowling</button>
+      </div>
+      <div class="table-wrap glass-card">
+        <table class="stats-table" id="statsTable">
+          <thead id="statsHead"></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== PLAYER PROFILES ===== -->
+    <section class="section" id="players">
+      <div class="section-header">
+        <h2 class="section-title">🧑‍🤝‍🧑 Player Profiles</h2>
+      </div>
+      <div class="cards-grid" id="playerProfilesGrid"></div>
+    </section>
+
+    <!-- ===== TEAM COMPARISON ===== -->
+    <section class="section" id="history">
+      <div class="section-header">
+        <h2 class="section-title">⚔️ Team Comparison &amp; Head-to-Head</h2>
+      </div>
+      <div class="two-col">
+        <div class="glass-card chart-card">
+          <h3 class="card-title">Head-to-Head Record</h3>
+          <div class="h2h-selector">
+            <select id="teamA" onchange="updateH2H()">
+              <option value="India">India</option>
+              <option value="Australia">Australia</option>
+              <option value="England">England</option>
+              <option value="Pakistan">Pakistan</option>
+              <option value="South Africa">South Africa</option>
+              <option value="New Zealand">New Zealand</option>
+            </select>
+            <span class="vs-badge">VS</span>
+            <select id="teamB" onchange="updateH2H()">
+              <option value="Australia">Australia</option>
+              <option value="India">India</option>
+              <option value="England">England</option>
+              <option value="Pakistan">Pakistan</option>
+              <option value="South Africa">South Africa</option>
+              <option value="New Zealand">New Zealand</option>
+            </select>
+          </div>
+          <canvas id="h2hChart" width="320" height="200"></canvas>
+          <div class="h2h-summary" id="h2hSummary"></div>
+        </div>
+        <div class="glass-card chart-card">
+          <h3 class="card-title">Match History</h3>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== POINTS TABLE ===== -->
+    <section class="section" id="points">
+      <div class="section-header">
+        <h2 class="section-title">🏆 Tournament Points Table</h2>
+        <div class="tour-tabs">
+          <button class="ttab active" onclick="showTournament('ipl')" id="ttabIPL">IPL 2025</button>
+          <button class="ttab" onclick="showTournament('wc')" id="ttabWC">ICC World Cup</button>
+          <button class="ttab" onclick="showTournament('ct')" id="ttabCT">Champions Trophy</button>
+        </div>
+      </div>
+      <div class="table-wrap glass-card">
+        <table class="stats-table" id="pointsTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>NR</th><th>Pts</th><th>NRR</th>
+            </tr>
+          </thead>
+          <tbody id="pointsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== UPCOMING FIXTURES ===== -->
+    <section class="section" id="fixtures">
+      <div class="section-header">
+        <h2 class="section-title">📅 Upcoming Fixtures</h2>
+      </div>
+      <div class="cards-grid" id="fixturesGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand">🏏 CrickLive</div>
+      <div class="footer-links">
+        <a href="#">About</a> · <a href="#">Privacy</a> · <a href="#">Contact</a>
+      </div>
+      <div class="footer-copy">© 2026 CrickLive. All rights reserved. Data simulated for demo purposes.</div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+// Prisma Schema — Remote Classroom Platform
+// Database: SQLite
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// NOTE: SQLite doesn't support enums.
+// We use String fields with defaults instead.
+// Valid values:
+//   role:   "TEACHER" | "STUDENT"
+//   status: "SCHEDULED" | "LIVE" | "ENDED"
+//   type:   "MCQ" | "TRUE_FALSE" | "SHORT_ANSWER"
+// ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// MODELS
+// ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("STUDENT")
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  taughtClasses Class[]      @relation("TeacherClasses")
+  enrollments   Enrollment[]
+  responses     Response[]
+  focusLogs     FocusLog[]
+  points        Points?
+
+  @@map("users")
+}
+
+model Class {
+  id          String      @id @default(uuid())
+  title       String
+  description String?
+  code        String      @unique // 6-char join code
+  status      String      @default("SCHEDULED")
+  teacherId   String      @map("teacher_id")
+  startedAt   DateTime?   @map("started_at")
+  endedAt     DateTime?   @map("ended_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  teacher     User         @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+  questions   Question[]
+  popupLogs   PopupLog[]
+  focusLogs   FocusLog[]
+
+  @@map("classes")
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  classId   String   @map("class_id")
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, classId])
+  @@map("enrollments")
+}
+
+model Question {
+  id          String       @id @default(uuid())
+  classId     String       @map("class_id")
+  text        String
+  type        String       @default("MCQ")
+  timeLimit   Int          @default(60) @map("time_limit") // seconds
+  isActive    Boolean      @default(false) @map("is_active")
+  activatedAt DateTime?    @map("activated_at")
+  closedAt    DateTime?    @map("closed_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  // Relations
+  class     Class      @relation(fields: [classId], references: [id], onDelete: Cascade)
+  options   Option[]
+  responses Response[]
+
+  @@map("questions")
+}
+
+model Option {
+  id         String   @id @default(uuid())
+  questionId String   @map("question_id")
+  text       String
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  order      Int      @default(0)
+
+  // Relations
+  question  Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  responses Response[]
+
+  @@map("options")
+}
+
+model Response {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  questionId   String   @map("question_id")
+  optionId     String?  @map("option_id")  // null for short-answer
+  textAnswer   String?  @map("text_answer") // for SHORT_ANSWER type
+  isCorrect    Boolean? @map("is_correct")
+  respondedAt  DateTime @default(now()) @map("responded_at")
+  responseTime Int?     @map("response_time") // ms from question activation
+
+  // Relations
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  option   Option?  @relation(fields: [optionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, questionId])
+  @@map("responses")
+}
+
+model PopupLog {
+  id          String   @id @default(uuid())
+  classId     String   @map("class_id")
+  userId      String   @map("user_id")
+  sentAt      DateTime @default(now()) @map("sent_at")
+  respondedAt DateTime? @map("responded_at")
+  responded   Boolean  @default(false)
+
+  // Relations
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@map("popup_logs")
+}
+
+model FocusLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  classId   String   @map("class_id")
+  isFocused Boolean  @map("is_focused")
+  timestamp DateTime @default(now())
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@map("focus_logs")
+}
+
+model Points {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  total           Int      @default(0)
+  attendanceScore Float    @default(0) @map("attendance_score")
+  focusScore      Float    @default(0) @map("focus_score")
+  quizScore       Float    @default(0) @map("quiz_score")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("points")
+}
